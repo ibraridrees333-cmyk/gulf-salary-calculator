@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gulf Salary Calculator</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#edf4ef;font-family:Arial,sans-serif;color:#123d32}
+header{background:#075b46;color:white;padding:24px;text-align:center}
+.logo{font-size:48px}
+h1{font-size:25px}
+main{max-width:500px;margin:auto;padding:16px}
+section{background:white;padding:20px;border-radius:16px;margin-bottom:15px}
+label{display:block;margin-top:14px;font-weight:bold}
+input,select{width:100%;padding:12px;margin-top:7px;border:1px solid #ccd8d0;border-radius:8px;font-size:16px;background:white}
+button{width:100%;padding:15px;background:#075b46;color:white;border:0;border-radius:10px;font-size:18px;margin-top:20px}
+.result{background:#075b46;color:white}
+.amount{font-size:30px;color:#f4d27c;font-weight:bold}
+footer{text-align:center;padding:20px;font-size:12px}
+</style>
+
+<meta name="theme-color" content="#075b46">
+
+</head>
+<body>
+<header>
+<div class="logo">🧮</div>
+<h1 id="title">Gulf Salary Calculator</h1>
+<p id="tag">Your salary. Your future.</p>
+</header>
+<main>
+<section>
+<select id="lang" onchange="language()">
+<option value="en">English</option>
+<option value="ur">اردو</option>
+<option value="hi">हिन्दी</option>
+<option value="ar">العربية</option>
+</select>
+<label id="l0">Currency</label>
+<select id="currency" onchange="calculate()">
+<option>AED</option>
+<option>SAR</option>
+<option>QAR</option>
+<option>KWD</option>
+<option>OMR</option>
+<option>BHD</option>
+</select>
+<label id="l1">Monthly Salary</label>
+<input id="salary" type="number" min="0" value="2000">
+<label id="l2">Working Days</label>
+<input id="days" type="number" min="1" max="31" value="26">
+<label id="l3">Daily Working Hours</label>
+<input id="hours" type="number" min="1" max="24" value="8">
+<label id="l4">Monthly Overtime Hours</label>
+<input id="ot" type="number" min="0" value="30">
+<label id="l5">Overtime Rate</label>
+<select id="rate">
+<option value="1.25">1.25x</option>
+<option value="1.5">1.5x</option>
+<option value="2">2x</option>
+</select>
+<label id="l6">Monthly Expenses</label>
+<input id="expenses" type="number" min="0" value="800">
+<button id="btn" onclick="calculate()">Calculate</button>
+</section>
+<section class="result">
+<p id="l7">Total Income</p>
+<div class="amount" id="total"></div>
+<p id="l8">Overtime Income</p>
+<h2 id="extra"></h2>
+<p id="l9">Monthly Savings</p>
+<h2 id="saving"></h2>
+<p id="l10">Yearly Savings</p>
+<h2 id="year"></h2>
+</section>
+<section id="note">Planning estimates only. Actual overtime depends on local law and employment terms. Currency selection does not convert money.</section>
+</main>
+<footer>Gulf Salary Calculator © 2026</footer>
+<script>
+const el=id=>document.getElementById(id);
+const words={
+en:["Currency","Monthly Salary","Working Days","Daily Working Hours","Monthly Overtime Hours","Overtime Rate","Monthly Expenses","Total Income","Overtime Income","Monthly Savings","Yearly Savings","Calculate","Gulf Salary Calculator","Your salary. Your future.","Planning estimates only. Actual overtime depends on local law and employment terms. Currency selection does not convert money."],
+ur:["کرنسی","ماہانہ تنخواہ","کام کے دن","روزانہ کام کے گھنٹے","ماہانہ اوور ٹائم گھنٹے","اوور ٹائم ریٹ","ماہانہ اخراجات","کل آمدنی","اوور ٹائم آمدنی","ماہانہ بچت","سالانہ بچت","حساب کریں","گلف سیلری کیلکولیٹر","آپ کی تنخواہ، آپ کا مستقبل","یہ صرف تخمینہ ہے۔ اصل اوور ٹائم مقامی قانون اور ملازمت کی شرائط پر منحصر ہے۔ کرنسی کا انتخاب رقم تبدیل نہیں کرتا۔"],
+hi:["मुद्रा","मासिक वेतन","कार्य दिवस","दैनिक कार्य घंटे","मासिक ओवरटाइम घंटे","ओवरटाइम दर","मासिक खर्च","कुल आय","ओवरटाइम आय","मासिक बचत","वार्षिक बचत","गणना करें","गल्फ सैलरी कैलकुलेटर","आपका वेतन, आपका भविष्य","यह केवल अनुमान है। वास्तविक ओवरटाइम स्थानीय कानून और रोजगार की शर्तों पर निर्भर है। मुद्रा चयन राशि नहीं बदलता।"],
+ar:["العملة","الراتب الشهري","أيام العمل","ساعات العمل اليومية","ساعات العمل الإضافي شهرياً","معدل العمل الإضافي","المصاريف الشهرية","إجمالي الدخل","دخل العمل الإضافي","الادخار الشهري","الادخار السنوي","احسب","حاسبة رواتب الخليج","راتبك، مستقبلك","هذه تقديرات فقط. يعتمد العمل الإضافي على القانون المحلي وشروط العمل. اختيار العملة لا يحول الأموال."]
+};
+function language(){
+let l=el("lang").value;
+let w=words[l];
+document.documentElement.lang=l;
+document.body.dir=l==="ur"||l==="ar"?"rtl":"ltr";
+for(let i=0;i<11;i++)el("l"+i).textContent=w[i];
+el("btn").textContent=w[11];
+el("title").textContent=w[12];
+el("tag").textContent=w[13];
+el("note").textContent=w[14];
+calculate();
+}
+function calculate(){
+let n=id=>Math.max(0,Number(el(id).value)||0);
+let s=n("salary");
+let d=Math.min(31,Math.max(1,n("days")));
+let h=Math.min(24,Math.max(1,n("hours")));
+let o=s/d/h*n("ot")*n("rate");
+let t=s+o;
+let v=t-n("expenses");
+let f=x=>el("currency").value+" "+x.toFixed(2);
+el("total").textContent=f(t);
+el("extra").textContent=f(o);
+el("saving").textContent=f(v);
+el("year").textContent=f(v*12);
+}
+calculate();
+</script>
+
+</body>
+</html>
