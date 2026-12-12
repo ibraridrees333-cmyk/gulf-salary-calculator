@@ -35,6 +35,7 @@ jobs:
           api-level: 35
           target: google_apis
           arch: x86_64
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -dns-server 8.8.8.8,8.8.4.4
           script: bash .github/scripts/smoke.sh
       - uses: actions/upload-artifact@v4
         if: always()
