@@ -17,9 +17,16 @@ public class MainActivity extends Activity {
  ConsentInformation consent=UserMessagingPlatform.getConsentInformation(this);
  Button privacy=new Button(this);privacy.setText("Privacy choices");privacy.setVisibility(android.view.View.GONE);layout.addView(privacy,new LinearLayout.LayoutParams(-1,-2));
  privacy.setOnClickListener(v->UserMessagingPlatform.showPrivacyOptionsForm(this,error->{if(error!=null)Log.w("GulfAds",error.getMessage());}));
- consent.requestConsentInfoUpdate(this,new ConsentRequestParameters.Builder().build(),()->{
+ ConsentRequestParameters.Builder params=new ConsentRequestParameters.Builder();
+ if((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0 && getIntent().getBooleanExtra("test_eea",false)){
+ consent.reset();
+ params.setConsentDebugSettings(new ConsentDebugSettings.Builder(this).setDebugGeography(ConsentDebugSettings.DebugGeography.DEBUG_GEOGRAPHY_EEA).build());
+ Log.i("GulfAds","EEA_TEST_MODE");
+ }
+ consent.requestConsentInfoUpdate(this,params.build(),()->{
+ Log.i("GulfAds","CONSENT_STATUS "+consent.getConsentStatus());
  privacy.setVisibility(consent.getPrivacyOptionsRequirementStatus()==ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED?android.view.View.VISIBLE:android.view.View.GONE);
- UserMessagingPlatform.loadAndShowConsentFormIfRequired(this,error->{if(error!=null)Log.w("GulfAds",error.getMessage());if(consent.canRequestAds())startAds(layout);});
+ UserMessagingPlatform.loadAndShowConsentFormIfRequired(this,error->{if(error!=null)Log.w("GulfAds","CONSENT_FORM_ERROR "+error.getErrorCode()+" "+error.getMessage());else Log.i("GulfAds","CONSENT_FORM_CALLBACK "+consent.getConsentStatus());if(consent.canRequestAds())startAds(layout);});
  },error->{Log.w("GulfAds",error.getMessage());if(consent.canRequestAds())startAds(layout);});
  if(consent.canRequestAds())startAds(layout);
  }
