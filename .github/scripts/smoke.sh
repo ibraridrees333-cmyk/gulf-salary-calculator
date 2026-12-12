@@ -52,7 +52,7 @@ adb shell input tap 160 477
 sleep 8
 adb exec-out screencap -p > emulator-results/after-consent.png
 adb logcat -d > emulator-results/accept-log.txt
-grep -Ei 'UserMessagingPlatform.*(dismiss|consent_signal)|GulfAds' emulator-results/accept-log.txt | tail -40 || true || true
+grep -Ei 'UserMessagingPlatform.*(dismiss|consent_signal)|GulfAds' emulator-results/accept-log.txt | tail -40 || true
 # Preserve consent preferences as evidence; no ad requests are made here.
 adb shell run-as "$pkg" ls shared_prefs > emulator-results/accept-prefs-list.txt 2>&1 || true
 adb shell run-as "$pkg" cat shared_prefs/${pkg}_preferences.xml > emulator-results/accept-prefs.xml 2>&1 || true
@@ -69,5 +69,28 @@ adb exec-out screencap -p > emulator-results/manage-options.png
 adb shell uiautomator dump /sdcard/options.xml || true
 adb pull /sdcard/options.xml emulator-results/options.xml || true
 adb logcat -d > emulator-results/reject-log.txt
-echo 'Consent tap and manage-options evidence captured; manual review required.'
-exit 1
+# Confirm default (no opt-in) choices on the reviewed Manage your data screen.
+adb shell input tap 160 477
+sleep 10
+adb exec-out screencap -p > emulator-results/reject-after.png
+adb logcat -d > emulator-results/reject-final-log.txt
+adb shell run-as "$pkg" cat shared_prefs/${pkg}_preferences.xml > emulator-results/reject-prefs.xml
+# Verify independent persisted consent outcomes, not just dismissal.
+python3 - <<'PY'
+import xml.etree.ElementTree as ET
+for path, accepted in [('accept', True), ('reject', False)]:
+    root = ET.parse(f'emulator-results/{path}-prefs.xml').getroot()
+    prefs = {e.attrib['name']: e.text or e.attrib.get('value', '') for e in root}
+    assert prefs.get('IABTCF_gdprApplies') == '1', path
+    assert prefs.get('IABTCF_TCString'), path
+    purposes = prefs.get('IABTCF_PurposeConsents', '')
+    vendors = prefs.get('IABTCF_VendorConsents', '')
+    assert purposes and vendors, path
+    assert ('1' in purposes and '1' in vendors) if accepted else (set(purposes) == {'0'} and set(vendors) == {'0'}), path
+    print(path, 'persisted consent verified', purposes)
+PY
+for log in accept-log reject-final-log; do
+  grep -q 'CONSENT_FORM_CALLBACK 3' "emulator-results/$log.txt"
+  if grep -Eq 'GulfAds.*(CONSENT_UPDATE_ERROR|CONSENT_FORM_ERROR|TEST_AD_LOADED|TEST_AD_FAILED)|FATAL EXCEPTION' "emulator-results/$log.txt"; then exit 1; fi
+done
+echo 'Consent evidence captured; screenshots require manual review.'
