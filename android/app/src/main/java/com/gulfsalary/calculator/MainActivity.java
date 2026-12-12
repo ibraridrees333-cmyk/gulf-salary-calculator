@@ -18,17 +18,22 @@ public class MainActivity extends Activity {
  Button privacy=new Button(this);privacy.setText("Privacy choices");privacy.setVisibility(android.view.View.GONE);layout.addView(privacy,new LinearLayout.LayoutParams(-1,-2));
  privacy.setOnClickListener(v->UserMessagingPlatform.showPrivacyOptionsForm(this,error->{if(error!=null)Log.w("GulfAds",error.getMessage());}));
  ConsentRequestParameters.Builder params=new ConsentRequestParameters.Builder();
- if((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0 && getIntent().getBooleanExtra("test_eea",false)){
+ final boolean eeaTest=(getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0 && getIntent().getBooleanExtra("test_eea",false);
+ if(eeaTest){
  consent.reset();
- params.setConsentDebugSettings(new ConsentDebugSettings.Builder(this).setDebugGeography(ConsentDebugSettings.DebugGeography.DEBUG_GEOGRAPHY_EEA).build());
+ ConsentDebugSettings.Builder debug=new ConsentDebugSettings.Builder(this).setDebugGeography(ConsentDebugSettings.DebugGeography.DEBUG_GEOGRAPHY_EEA);
+ String testHash=getIntent().getStringExtra("ump_test_device_hash");
+ if(testHash!=null && testHash.matches("[A-Fa-f0-9]{32}"))debug.addTestDeviceHashedId(testHash);
+ params.setConsentDebugSettings(debug.build());
  Log.i("GulfAds","EEA_TEST_MODE");
  }
  consent.requestConsentInfoUpdate(this,params.build(),()->{
  Log.i("GulfAds","CONSENT_STATUS "+consent.getConsentStatus());
  privacy.setVisibility(consent.getPrivacyOptionsRequirementStatus()==ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED?android.view.View.VISIBLE:android.view.View.GONE);
- UserMessagingPlatform.loadAndShowConsentFormIfRequired(this,error->{if(error!=null)Log.w("GulfAds","CONSENT_FORM_ERROR "+error.getErrorCode()+" "+error.getMessage());else Log.i("GulfAds","CONSENT_FORM_CALLBACK "+consent.getConsentStatus());if(consent.canRequestAds())startAds(layout);});
- },error->{Log.w("GulfAds",error.getMessage());if(consent.canRequestAds())startAds(layout);});
- if(consent.canRequestAds())startAds(layout);
+ Log.i("GulfAds","CONSENT_FORM_AVAILABLE "+consent.isConsentFormAvailable());
+ UserMessagingPlatform.loadAndShowConsentFormIfRequired(this,error->{if(error!=null)Log.w("GulfAds","CONSENT_FORM_ERROR "+error.getErrorCode()+" "+error.getMessage());else Log.i("GulfAds","CONSENT_FORM_CALLBACK "+consent.getConsentStatus());if(!eeaTest && consent.canRequestAds())startAds(layout);});
+ },error->{Log.w("GulfAds","CONSENT_UPDATE_ERROR "+error.getErrorCode()+" "+error.getMessage());if(!eeaTest && consent.canRequestAds())startAds(layout);});
+ if(!eeaTest && consent.canRequestAds())startAds(layout);
  }
  private void startAds(LinearLayout layout){
  if(adsStarted||isFinishing()||isDestroyed())return;adsStarted=true;
