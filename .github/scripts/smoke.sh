@@ -44,9 +44,27 @@ if grep -Eq 'CONSENT_UPDATE_ERROR|CONSENT_FORM_ERROR|TEST_AD_LOADED|TEST_AD_FAIL
 fi
 grep -q 'CONSENT_STATUS 2' emulator-results/ad-status.txt
 grep -q 'CONSENT_FORM_AVAILABLE true' emulator-results/ad-status.txt
-# UI evidence is separate from SDK status; require visible consent-related controls.
-if ! grep -Eiq 'text="[^"]*(consent|agree|reject|privacy choices|manage options|do not consent)[^"]*"' emulator-results/window.xml || ! grep -Eiq 'text="[^"]*(consent|agree|reject|manage options|do not consent)[^"]*"' emulator-results/window.xml; then
-  echo 'Consent popup UI not verified; inspect screenshots' >&2
-  exit 1
-fi
-echo 'Consent-related UI detected; screenshots and accept/reject still require review.'
+# UMP WebView is visually present but accessibility dump is empty on this emulator.
+# Coordinates are based on the reviewed 320x640 screenshot; fail if size differs.
+adb shell wm size | tee emulator-results/display-size.txt
+grep -q '320x640' emulator-results/display-size.txt
+adb shell input tap 160 477
+sleep 8
+adb exec-out screencap -p > emulator-results/after-consent.png
+adb logcat -d > emulator-results/accept-log.txt
+grep -Ei 'UserMessagingPlatform.*(dismiss|consent_signal)|GulfAds' emulator-results/accept-log.txt | tail -40
+# Reset app for independent rejection path.
+adb shell am force-stop "$pkg"
+adb shell pm clear "$pkg"
+adb logcat -c
+adb shell am start -W -n "$pkg/.MainActivity" --ez test_eea true
+sleep 25
+adb exec-out screencap -p > emulator-results/reject-before.png
+adb shell input tap 160 538
+sleep 5
+adb exec-out screencap -p > emulator-results/manage-options.png
+adb shell uiautomator dump /sdcard/options.xml || true
+adb pull /sdcard/options.xml emulator-results/options.xml || true
+adb logcat -d > emulator-results/reject-log.txt
+echo 'Consent tap and manage-options evidence captured; manual review required.'
+exit 1
