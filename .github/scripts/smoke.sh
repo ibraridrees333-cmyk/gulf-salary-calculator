@@ -52,7 +52,7 @@ adb shell input tap 160 477
 sleep 8
 adb exec-out screencap -p > emulator-results/after-consent.png
 adb logcat -d > emulator-results/accept-log.txt
-grep -Ei 'UserMessagingPlatform.*(dismiss|consent_signal)|GulfAds' emulator-results/accept-log.txt | tail -40 || true
+grep -Ei 'UserMessagingPlatform.*(dismiss|consent_signal)|GulfAds' emulator-results/accept-log.txt | tail -40 || true || true
 # Preserve consent preferences as evidence; no ad requests are made here.
 adb shell run-as "$pkg" ls shared_prefs > emulator-results/accept-prefs-list.txt 2>&1 || true
 adb shell run-as "$pkg" cat shared_prefs/${pkg}_preferences.xml > emulator-results/accept-prefs.xml 2>&1 || true
