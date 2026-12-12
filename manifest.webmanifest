@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Gulf Salary Calculator",
+  "short_name": "Gulf Salary",
+  "description": "Salary, overtime and savings calculator",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#edf4ef",
+  "theme_color": "#075b46",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
