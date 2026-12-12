@@ -4,6 +4,15 @@ mkdir -p emulator-results
 pkg=com.gulfsalary.calculator
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 adb shell pm clear "$pkg"
+# Record connectivity evidence without requesting ads.
+{
+  adb shell date
+  adb shell dumpsys connectivity
+  adb shell settings get global http_proxy
+  adb shell 'ping -c 1 -W 3 fundingchoicesmessages.google.com' || true
+  curl -sS -I --max-time 15 https://fundingchoicesmessages.google.com/ || true
+  adb shell dumpsys package "$pkg" | grep -E 'INTERNET|ACCESS_NETWORK_STATE' || true
+} > emulator-results/network.txt 2>&1
 adb logcat -c
 adb shell am start -W -n "$pkg/.MainActivity" --ez test_eea true
 # Capture evidence repeatedly rather than assuming a fixed delay proves UI.
