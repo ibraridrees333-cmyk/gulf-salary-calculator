@@ -52,13 +52,16 @@ adb shell input tap 160 477
 sleep 8
 adb exec-out screencap -p > emulator-results/after-consent.png
 adb logcat -d > emulator-results/accept-log.txt
-grep -Ei 'UserMessagingPlatform.*(dismiss|consent_signal)|GulfAds' emulator-results/accept-log.txt | tail -40
+grep -Ei 'UserMessagingPlatform.*(dismiss|consent_signal)|GulfAds' emulator-results/accept-log.txt | tail -40 || true
+# Preserve consent preferences as evidence; no ad requests are made here.
+adb shell run-as "$pkg" ls shared_prefs > emulator-results/accept-prefs-list.txt 2>&1 || true
+adb shell run-as "$pkg" cat shared_prefs/${pkg}_preferences.xml > emulator-results/accept-prefs.xml 2>&1 || true
 # Reset app for independent rejection path.
 adb shell am force-stop "$pkg"
 adb shell pm clear "$pkg"
 adb logcat -c
 adb shell am start -W -n "$pkg/.MainActivity" --ez test_eea true
-sleep 25
+sleep 60
 adb exec-out screencap -p > emulator-results/reject-before.png
 adb shell input tap 160 538
 sleep 5
