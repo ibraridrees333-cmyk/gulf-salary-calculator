@@ -19,6 +19,9 @@ button{width:100%;padding:15px;background:#075b46;color:white;border:0;border-ra
 .amount{font-size:30px;color:#f4d27c;font-weight:bold}
 footer{text-align:center;padding:20px;font-size:12px}
 </style>
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#075b46">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
 </head>
 <body>
 <header>
@@ -110,5 +113,6 @@ el("year").textContent=f(v*12);
 }
 calculate();
 </script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(console.error);</script>
 </body>
 </html>
