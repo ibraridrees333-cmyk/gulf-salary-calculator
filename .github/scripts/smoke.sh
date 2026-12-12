@@ -4,6 +4,15 @@ mkdir -p emulator-results
 pkg=com.gulfsalary.calculator
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 adb shell pm clear "$pkg"
+# Enable emulator networking and wait for Android to acquire a default network.
+adb shell svc wifi enable
+adb shell svc data enable
+for attempt in $(seq 1 30); do
+  if adb shell dumpsys connectivity | grep -Eq 'Active default network: [0-9]+'; then
+    break
+  fi
+  sleep 2
+done
 # Record connectivity evidence without requesting ads.
 {
   adb shell date
