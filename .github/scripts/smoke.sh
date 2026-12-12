@@ -1,19 +1,34 @@
 #!/usr/bin/env bash
 set -euo pipefail
 mkdir -p emulator-results
+pkg=com.gulfsalary.calculator
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+adb shell pm clear "$pkg"
 adb logcat -c
-adb shell am start -W -n com.gulfsalary.calculator/.MainActivity
-sleep 60
-adb exec-out screencap -p > emulator-results/normal-launch.png
-adb shell am force-stop com.gulfsalary.calculator
-adb shell am start -W -n com.gulfsalary.calculator/.MainActivity --ez test_eea true
-sleep 60
+adb shell am start -W -n "$pkg/.MainActivity" --ez test_eea true
+# Capture evidence repeatedly rather than assuming a fixed delay proves UI.
+for i in $(seq 1 12); do
+  sleep 5
+  adb exec-out screencap -p > "emulator-results/eea-$i.png"
+done
 adb exec-out screencap -p > emulator-results/launch.png
-adb shell uiautomator dump /sdcard/window.xml
-adb pull /sdcard/window.xml emulator-results/window.xml
+adb shell uiautomator dump /sdcard/window.xml || true
+adb pull /sdcard/window.xml emulator-results/window.xml || true
 adb logcat -d > emulator-results/logcat.txt
-adb shell pidof com.gulfsalary.calculator
+grep -E 'GulfAds|TEST_AD_|ConsentDebugSettings' emulator-results/logcat.txt > emulator-results/ad-status.txt || true
+cat emulator-results/ad-status.txt
+adb shell pidof "$pkg"
 if grep -q 'FATAL EXCEPTION' emulator-results/logcat.txt; then exit 1; fi
-
-grep -E 'GulfAds|TEST_AD_' emulator-results/logcat.txt > emulator-results/ad-status.txt || true
+grep -q 'EEA_TEST_MODE' emulator-results/ad-status.txt
+if grep -Eq 'CONSENT_UPDATE_ERROR|CONSENT_FORM_ERROR|TEST_AD_LOADED|TEST_AD_FAILED' emulator-results/ad-status.txt; then
+  echo 'Consent test error or unexpected ad request' >&2
+  exit 1
+fi
+grep -q 'CONSENT_STATUS 2' emulator-results/ad-status.txt
+grep -q 'CONSENT_FORM_AVAILABLE true' emulator-results/ad-status.txt
+# UI evidence is separate from SDK status; require visible consent-related controls.
+if ! grep -Eiq 'text="[^"]*(consent|agree|reject|privacy choices|manage options|do not consent)[^"]*"' emulator-results/window.xml || ! grep -Eiq 'text="[^"]*(consent|agree|reject|manage options|do not consent)[^"]*"' emulator-results/window.xml; then
+  echo 'Consent popup UI not verified; inspect screenshots' >&2
+  exit 1
+fi
+echo 'Consent-related UI detected; screenshots and accept/reject still require review.'
