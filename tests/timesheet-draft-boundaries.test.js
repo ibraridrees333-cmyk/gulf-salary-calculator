@@ -14,3 +14,8 @@ test('scan cannot inject payroll or identity fields into factory output', () => 
   const draft = makeDraft({...base,status:'approved',workerId:'other',grossPay:999,role:'owner'});
   assert.deepEqual(draft,base);
 });
+test('factory rejects non-object inputs and arrays', () => {
+  for (const input of [null,undefined,42,'scan',true,[]]) {
+    assert.throws(() => makeDraft(input), /Invalid timesheet draft/);
+  }
+});
