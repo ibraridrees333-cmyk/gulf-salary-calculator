@@ -23,7 +23,7 @@ done
   adb shell dumpsys package "$pkg" | grep -E 'INTERNET|ACCESS_NETWORK_STATE' || true
 } > emulator-results/network.txt 2>&1
 adb logcat -c
-adb shell am start -W -n "$pkg/.MainActivity" --ez test_eea true
+adb shell am start -W -n "$pkg/.MainActivity" --ez test_eea true --ez reset_ump_consent true
 # Capture evidence repeatedly rather than assuming a fixed delay proves UI.
 for i in $(seq 1 12); do
   sleep 5
@@ -56,11 +56,37 @@ grep -Ei 'UserMessagingPlatform.*(dismiss|consent_signal)|GulfAds' emulator-resu
 # Preserve consent preferences as evidence; no ad requests are made here.
 adb shell run-as "$pkg" ls shared_prefs > emulator-results/accept-prefs-list.txt 2>&1 || true
 adb shell run-as "$pkg" cat shared_prefs/${pkg}_preferences.xml > emulator-results/accept-prefs.xml 2>&1 || true
+# Restart without clearing data or resetting UMP. Keep simulated EEA mode (no ads).
+restart_and_capture() {
+  local phase="$1"
+  adb shell am force-stop "$pkg"
+  adb logcat -c
+  adb shell am start -W -n "$pkg/.MainActivity" --ez test_eea true
+  local ready=false
+  for attempt in $(seq 1 30); do
+    adb logcat -d > "emulator-results/${phase}-restart-log.txt"
+    if grep -Eq 'GulfAds.*(CONSENT_UPDATE_ERROR|CONSENT_FORM_ERROR|TEST_AD_LOADED|TEST_AD_FAILED)|FATAL EXCEPTION' "emulator-results/${phase}-restart-log.txt"; then
+      echo "Unexpected consent/ad error during $phase restart" >&2
+      return 1
+    fi
+    if grep -q 'CONSENT_FORM_CALLBACK 3' "emulator-results/${phase}-restart-log.txt"; then
+      ready=true
+      break
+    fi
+    sleep 2
+  done
+  [[ "$ready" == true ]]
+  grep -q 'EEA_TEST_MODE' "emulator-results/${phase}-restart-log.txt"
+  adb shell pidof "$pkg"
+  adb exec-out screencap -p > "emulator-results/${phase}-restart.png"
+  adb shell run-as "$pkg" cat shared_prefs/${pkg}_preferences.xml > "emulator-results/${phase}-restart-prefs.xml"
+}
+restart_and_capture accept
 # Reset app for independent rejection path.
 adb shell am force-stop "$pkg"
 adb shell pm clear "$pkg"
 adb logcat -c
-adb shell am start -W -n "$pkg/.MainActivity" --ez test_eea true
+adb shell am start -W -n "$pkg/.MainActivity" --ez test_eea true --ez reset_ump_consent true
 sleep 60
 adb exec-out screencap -p > emulator-results/reject-before.png
 adb shell input tap 160 538
@@ -75,7 +101,8 @@ sleep 10
 adb exec-out screencap -p > emulator-results/reject-after.png
 adb logcat -d > emulator-results/reject-final-log.txt
 adb shell run-as "$pkg" cat shared_prefs/${pkg}_preferences.xml > emulator-results/reject-prefs.xml
-# Verify independent persisted consent outcomes, not just dismissal.
+restart_and_capture reject
+# Verify independent persisted consent outcomes and compare after restart.
 python3 - <<'PY'
 import xml.etree.ElementTree as ET
 for path, accepted in [('accept', True), ('reject', False)]:
@@ -87,7 +114,13 @@ for path, accepted in [('accept', True), ('reject', False)]:
     vendors = prefs.get('IABTCF_VendorConsents', '')
     assert purposes and vendors, path
     assert ('1' in purposes and '1' in vendors) if accepted else (set(purposes) == {'0'} and set(vendors) == {'0'}), path
-    print(path, 'persisted consent verified', purposes)
+    restart_root = ET.parse(f'emulator-results/{path}-restart-prefs.xml').getroot()
+    restarted = {e.attrib['name']: e.text or e.attrib.get('value', '') for e in restart_root}
+    assert restarted.get('IABTCF_gdprApplies') == '1', path
+    assert restarted.get('IABTCF_TCString'), path
+    assert restarted.get('IABTCF_PurposeConsents') == purposes, (path, 'purposes changed after restart')
+    assert restarted.get('IABTCF_VendorConsents') == vendors, (path, 'vendors changed after restart')
+    print(path, 'persisted consent verified across restart', purposes)
 PY
 for log in accept-log reject-final-log; do
   grep -q 'CONSENT_FORM_CALLBACK 3' "emulator-results/$log.txt"

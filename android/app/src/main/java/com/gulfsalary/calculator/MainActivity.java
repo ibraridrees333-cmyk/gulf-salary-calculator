@@ -20,7 +20,8 @@ public class MainActivity extends Activity {
  ConsentRequestParameters.Builder params=new ConsentRequestParameters.Builder();
  final boolean eeaTest=(getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0 && getIntent().getBooleanExtra("test_eea",false);
  if(eeaTest){
- consent.reset();
+ // Reset only for an explicitly requested fresh-consent test. Ordinary EEA test restarts preserve consent.
+ if(getIntent().getBooleanExtra("reset_ump_consent",false))consent.reset();
  ConsentDebugSettings.Builder debug=new ConsentDebugSettings.Builder(this).setDebugGeography(ConsentDebugSettings.DebugGeography.DEBUG_GEOGRAPHY_EEA);
  String testHash=getIntent().getStringExtra("ump_test_device_hash");
  if(testHash!=null && testHash.matches("[A-Fa-f0-9]{32}"))debug.addTestDeviceHashedId(testHash);

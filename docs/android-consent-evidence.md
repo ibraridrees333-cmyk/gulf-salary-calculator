@@ -14,6 +14,12 @@ Scope: debug APK, simulated EEA, Android emulator; not production GDPR certifica
 - Independently parsed both preferences XML files. `IABTCF_gdprApplies=1` in both; accept purpose bits were all eleven ones and reject purpose bits all eleven zeros. Vendor consent bit strings each had length 1575 (accept: 146 one bits; reject: zero one bits). Both TC strings were nonempty (accept: 778 characters; reject: 515). These are stored test outcomes, not proof of lawful processing or absence of ad traffic.
 - The review used the archived debug run only; no device rerun, release APK, real ad request, or paid CI job was initiated.
 
+## Restart test preparation (not emulator-verified)
+- The EEA test previously called UMP reset on every launch. Reset is now opt-in via the debug-only `reset_ump_consent` intent extra. Existing fresh accept/reject smoke flows explicitly request reset; subsequent restarts do not.
+- The smoke script captures independent accept/reject restart logs, screenshots and preferences, and fails on consent/ad error markers or changed purpose/vendor bits. No real ad IDs are introduced; simulated EEA launches retain the existing no-ad path.
+- Local checks: Bash syntax passed. An offline mock-adb run using the archived XML fixtures passed when the consent bits were preserved and correctly failed when rejection changed to acceptance. This is a test of the harness, not Android behavior. Run on a real emulator before closing the persistence gate.
+- Official SDK guidance: https://developers.google.com/admob/android/privacy (request a session consent refresh; reset is for debugging only).
+
 ## Remaining gates (not verified)
 - Test at additional screen sizes; coordinate taps depend on fixed emulator size and consent UI layout.
 - Verify consent persistence after restart, privacy options reopening and withdrawal, non-EEA behavior, offline/error behavior and fail-closed ad gating.
