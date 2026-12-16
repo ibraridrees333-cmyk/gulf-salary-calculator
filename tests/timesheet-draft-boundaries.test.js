@@ -19,3 +19,14 @@ test('factory rejects non-object inputs and arrays', () => {
     assert.throws(() => makeDraft(input), /Invalid timesheet draft/);
   }
 });
+test('validator and factory reject inherited fields and decorated arrays', () => {
+  for (const input of [Object.create(base), Object.assign([],base)]) {
+    assert.equal(validateDraft(input),false);
+    assert.throws(() => makeDraft(input), /Invalid timesheet draft/);
+  }
+});
+test('own fields on null-prototype records remain supported', () => {
+  const input = Object.assign(Object.create(null),base);
+  assert.equal(validateDraft(input),true);
+  assert.deepEqual(makeDraft(input),base);
+});
