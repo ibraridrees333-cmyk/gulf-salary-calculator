@@ -1,6 +1,11 @@
 /* Shared offline timesheet draft model. No authentication or payroll authority. */
+const draftFields = ['date','currency','regularMinutes','overtimeMinutes','source'];
+function hasOwnFields(input, fields) {
+  return !!input && typeof input === 'object' && !Array.isArray(input) &&
+    fields.every(key => Object.prototype.hasOwnProperty.call(input, key));
+}
 function validateDraft(d) {
-  if (!d || typeof d !== 'object') return false;
+  if (!hasOwnFields(d, [...draftFields,'status'])) return false;
   if (!['AED','SAR','KWD','OMR','QAR','BHD'].includes(d.currency)) return false;
   if (typeof d.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d.date)) return false;
   const date = new Date(d.date + 'T00:00:00Z');
@@ -11,7 +16,7 @@ function validateDraft(d) {
     ['manual','scan'].includes(d.source) && d.status === 'draft';
 }
 function makeDraft(input) {
-  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Invalid timesheet draft');
+  if (!hasOwnFields(input, draftFields)) throw new Error('Invalid timesheet draft');
   const d = {date:input.date,currency:input.currency,regularMinutes:input.regularMinutes,
     overtimeMinutes:input.overtimeMinutes,source:input.source,status:'draft'};
   if (!validateDraft(d)) throw new Error('Invalid timesheet draft');
