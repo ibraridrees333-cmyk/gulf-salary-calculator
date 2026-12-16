@@ -11,6 +11,7 @@ function validateDraft(d) {
     ['manual','scan'].includes(d.source) && d.status === 'draft';
 }
 function makeDraft(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Invalid timesheet draft');
   const d = {date:input.date,currency:input.currency,regularMinutes:input.regularMinutes,
     overtimeMinutes:input.overtimeMinutes,source:input.source,status:'draft'};
   if (!validateDraft(d)) throw new Error('Invalid timesheet draft');
