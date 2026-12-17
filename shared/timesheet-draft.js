@@ -6,6 +6,7 @@ function hasOwnFields(input, fields) {
 }
 function validateDraft(d) {
   if (!hasOwnFields(d, [...draftFields,'status'])) return false;
+  if (Reflect.ownKeys(d).length !== draftFields.length + 1) return false;
   if (!['AED','SAR','KWD','OMR','QAR','BHD'].includes(d.currency)) return false;
   if (typeof d.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d.date)) return false;
   const date = new Date(d.date + 'T00:00:00Z');
