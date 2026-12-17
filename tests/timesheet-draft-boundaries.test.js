@@ -30,3 +30,12 @@ test('own fields on null-prototype records remain supported', () => {
   assert.equal(validateDraft(input),true);
   assert.deepEqual(makeDraft(input),base);
 });
+test('direct validator rejects unauthorized extra fields', () => {
+  for (const extra of [{workerId:'other'},{grossPay:999},{role:'owner'}]) {
+    assert.equal(validateDraft({...base,...extra}),false);
+  }
+});
+test('direct validator rejects hidden and symbol fields', () => {
+  assert.equal(validateDraft(Object.defineProperty({...base},'hidden',{value:true})),false);
+  assert.equal(validateDraft({...base,[Symbol('hidden')]:true}),false);
+});
