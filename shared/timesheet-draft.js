@@ -2,7 +2,10 @@
 const draftFields = ['date','currency','regularMinutes','overtimeMinutes','source'];
 function hasOwnFields(input, fields) {
   return !!input && typeof input === 'object' && !Array.isArray(input) &&
-    fields.every(key => Object.prototype.hasOwnProperty.call(input, key));
+    fields.every(key => {
+      const descriptor = Object.getOwnPropertyDescriptor(input, key);
+      return !!descriptor && Object.prototype.hasOwnProperty.call(descriptor, 'value');
+    });
 }
 function validateDraft(d) {
   if (!hasOwnFields(d, [...draftFields,'status'])) return false;
