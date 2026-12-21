@@ -1,15 +1,21 @@
 /* Shared offline timesheet draft model. No authentication or payroll authority. */
 const draftFields = ['date','currency','regularMinutes','overtimeMinutes','source'];
-function hasOwnFields(input, fields) {
-  return !!input && typeof input === 'object' && !Array.isArray(input) &&
-    fields.every(key => {
+function snapshot(input, fields, exact = false) {
+  try {
+    if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+    if (exact && Reflect.ownKeys(input).length !== fields.length) return null;
+    const result = Object.create(null);
+    for (const key of fields) {
       const descriptor = Object.getOwnPropertyDescriptor(input, key);
-      return !!descriptor && Object.prototype.hasOwnProperty.call(descriptor, 'value');
-    });
+      if (!descriptor || !Object.prototype.hasOwnProperty.call(descriptor, 'value')) return null;
+      result[key] = descriptor.value;
+    }
+    return result;
+  } catch { return null; }
 }
-function validateDraft(d) {
-  if (!hasOwnFields(d, [...draftFields,'status'])) return false;
-  if (Reflect.ownKeys(d).length !== draftFields.length + 1) return false;
+function validateDraft(input) {
+  const d = snapshot(input, [...draftFields,'status'], true);
+  if (!d) return false;
   if (!['AED','SAR','KWD','OMR','QAR','BHD'].includes(d.currency)) return false;
   if (typeof d.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d.date)) return false;
   const date = new Date(d.date + 'T00:00:00Z');
@@ -20,9 +26,9 @@ function validateDraft(d) {
     ['manual','scan'].includes(d.source) && d.status === 'draft';
 }
 function makeDraft(input) {
-  if (!hasOwnFields(input, draftFields)) throw new Error('Invalid timesheet draft');
-  const d = {date:input.date,currency:input.currency,regularMinutes:input.regularMinutes,
-    overtimeMinutes:input.overtimeMinutes,source:input.source,status:'draft'};
+  const values = snapshot(input, draftFields);
+  if (!values) throw new Error('Invalid timesheet draft');
+  const d = {...values,status:'draft'};
   if (!validateDraft(d)) throw new Error('Invalid timesheet draft');
   return Object.freeze(d);
 }
